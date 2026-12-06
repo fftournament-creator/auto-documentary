@@ -4,3 +4,4 @@ requests
 Pillow
 numpy
 imageio-ffmpeg
+mcp
