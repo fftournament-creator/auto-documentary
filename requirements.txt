@@ -4,4 +4,4 @@ requests
 Pillow
 numpy
 imageio-ffmpeg
-mcp
+mcp>=1.10,<2
