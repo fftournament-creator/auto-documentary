@@ -31,8 +31,4 @@ jobs:
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
-        run: python main_pixabay.py "${{ inputs.topic }}" --lang "${{ inputs.lang }}" --scenes "${{ inputs.scenes }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: documentary
-          path: out/
+        run: python main.py "${{ inputs.topic }}" --lan
