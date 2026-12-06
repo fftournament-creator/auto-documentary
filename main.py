@@ -3,7 +3,7 @@
 
 Gemini  -> script, palette, font, scene plan
 Edge-TTS-> narration voice (no key)
-Pexels  -> stock video clips (Pollinations image fallback)
+Pixabay -> stock video clips (Pollinations image fallback)
 Pillow  -> motion graphics (title card, lower-thirds, captions)
 MoviePy -> editing + render
 """
@@ -17,7 +17,7 @@ from moviepy.audio.AudioClip import AudioArrayClip
 
 W, H, FPS = 1280, 720, 24
 GEMINI_KEY = os.getenv("GEMINI_KEY")
-PEXELS_KEY = os.getenv("PEXELS_KEY")
+PIXABAY_KEY = os.getenv("PIXABAY_KEY")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 FONTS = ["Roboto", "Lato", "Open Sans", "DejaVu Sans", "Liberation Serif", "Noto Serif"]
 VOICES = {"en": "en-US-GuyNeural", "hi": "hi-IN-MadhurNeural", "ur": "ur-PK-AsadNeural"}
@@ -121,25 +121,24 @@ async def tts(text, voice, path):
 
 
 # ---------- 3. footage (Pexels -> Pollinations -> gradient) ----------
-def pexels_video(keywords, path):
+def pixabay_video(keywords, path):
     for kw in keywords:
         try:
-            r = requests.get("https://api.pexels.com/videos/search",
-                             headers={"Authorization": PEXELS_KEY}, timeout=30,
-                             params={"query": kw, "per_page": 6, "orientation": "landscape"}).json()
-            vids = r.get("videos", [])
-            if not vids:
+            r = requests.get("https://pixabay.com/api/videos/", timeout=30,
+                             params={"key": PIXABAY_KEY, "q": kw, "per_page": 10,
+                                     "safesearch": "true"}).json()
+            hits = r.get("hits", [])
+            if not hits:
                 continue
-            v = random.choice(vids[:4])
-            files = [f for f in v["video_files"]
-                     if f.get("width") and f["width"] <= 1920 and f.get("file_type") == "video/mp4"]
-            if not files:
+            v = random.choice(hits[:5])["videos"]
+            url = next((v[k]["url"] for k in ("medium", "small", "large", "tiny")
+                        if k in v and v[k].get("url")), None)
+            if not url:
                 continue
-            url = sorted(files, key=lambda f: f["width"])[-1]["link"]
             open(path, "wb").write(requests.get(url, timeout=120).content)
             return True
         except Exception as e:
-            print("pexels error:", e)
+            print("pixabay error:", e)
     return False
 
 
@@ -158,7 +157,7 @@ def pollinations_image(prompt, path):
 
 def background(i, sc, d, pal):
     vp, ip = f"{WORK}/v{i}.mp4", f"{WORK}/i{i}.jpg"
-    if pexels_video(sc.get("keywords", []), vp):
+    if pixabay_video(sc.get("keywords", []), vp):
         v = VideoFileClip(vp).without_audio()
         v = v.fx(vfx.loop, duration=d) if v.duration < d else v.subclip(0, d)
         return cover(v).set_duration(d)
@@ -235,8 +234,8 @@ def main():
     ap.add_argument("--scenes", type=int, default=6)
     ap.add_argument("--voice", default=None)
     a = ap.parse_args()
-    if not GEMINI_KEY or not PEXELS_KEY:
-        sys.exit("Set GEMINI_KEY and PEXELS_KEY environment variables.")
+    if not GEMINI_KEY or not PIXABAY_KEY:
+        sys.exit("Set GEMINI_KEY and PIXABAY_KEY environment variables.")
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
 
@@ -278,3 +277,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+                             
